@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>پایان بازی | پردیس سبز</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a2e1a, #1a3a2a);
+            color: #fff;
+            font-family: 'Nunito', 'Tahoma', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* پس‌زمینه متحرک */
+        .bg-animation {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(70,130,90,0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(100,180,120,0.2) 0%, transparent 60%);
+        }
+
+        /* برگ‌های متحرک */
+        .leaf-bg {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+        }
+        .leaf-bg div {
+            position: absolute;
+            width: 35px;
+            height: 35px;
+            background: url('leaf.png') center/contain no-repeat;
+            opacity: 0.12;
+            animation: floatLeaf 14s infinite linear;
+        }
+        @keyframes floatLeaf {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.12; }
+            90% { opacity: 0.12; }
+            100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+        }
+
+        /* دایره‌های نور در پس‌زمینه */
+        .glow-circles {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            overflow: hidden;
+        }
+        .glow-circles div {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(100,200,120,0.15), transparent);
+            animation: pulse 6s infinite ease-in-out;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.3; }
+            50% { transform: scale(1.5); opacity: 0.1; }
+            100% { transform: scale(1); opacity: 0.3; }
+        }
+
+        /* کارت اصلی */
+        .card {
+            background: rgba(25, 55, 40, 0.85);
+            backdrop-filter: blur(12px);
+            padding: 50px 45px;
+            border-radius: 60px;
+            border: 2px solid rgba(184, 255, 106, 0.4);
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.5), 0 0 30px rgba(184, 255, 106, 0.2);
+            max-width: 550px;
+            width: 90%;
+            margin: 20px;
+            animation: cardPop 0.6s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            z-index: 5;
+        }
+        @keyframes cardPop {
+            from {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        /* آیکون تاج 🎉 */
+        .trophy-icon {
+            font-size: 80px;
+            margin-bottom: 15px;
+            animation: bounce 1s ease-in-out infinite alternate;
+        }
+        @keyframes bounce {
+            from { transform: translateY(0px); }
+            to { transform: translateY(-15px); }
+        }
+
+        /* عنوان */
+        h1 {
+            font-size: 42px;
+            font-weight: 900;
+            color: #b8ff6a;
+            margin-bottom: 20px;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            letter-spacing: 1px;
+        }
+
+        /* متن */
+        .congrats-text {
+            font-size: 20px;
+            font-weight: 600;
+            line-height: 1.8;
+            margin-bottom: 15px;
+            color: #e8f5e9;
+        }
+
+        .score-box {
+            background: rgba(0, 0, 0, 0.35);
+            border-radius: 40px;
+            padding: 15px 20px;
+            margin: 25px 0;
+            border: 1px solid rgba(184, 255, 106, 0.3);
+        }
+
+        .score-label {
+            font-size: 18px;
+            font-weight: 600;
+            color: #b8ff6a;
+            margin-bottom: 8px;
+        }
+
+        .score-value {
+            font-size: 48px;
+            font-weight: 900;
+            color: #ffd966;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        /* ستاره‌ها */
+        .stars-display {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        .star-icon {
+            font-size: 30px;
+            color: #ffd966;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+            animation: starTwinkle 1s infinite alternate;
+        }
+        @keyframes starTwinkle {
+            from { opacity: 0.6; transform: scale(1); }
+            to { opacity: 1; transform: scale(1.1); }
+        }
+
+        /* دکمه */
+        .btn {
+            background: linear-gradient(135deg, #b8ff6a, #46ff8f);
+            color: #072313;
+            padding: 14px 36px;
+            border: none;
+            border-radius: 60px;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: 800;
+            margin-top: 15px;
+            transition: all 0.2s ease;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .btn:hover {
+            transform: scale(1.03);
+            box-shadow: 0 12px 28px rgba(184, 255, 106, 0.3);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        /* پیام پایانی */
+        .footer-message {
+            font-size: 14px;
+            margin-top: 20px;
+            opacity: 0.7;
+            color: #c8e6d9;
+        }
+
+        /* ذرات جشن (کنفتی) */
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background: #b8ff6a;
+            position: absolute;
+            animation: confettiFall 3s linear forwards;
+            z-index: 10;
+        }
+        @keyframes confettiFall {
+            0% {
+                transform: translateY(-20vh) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(110vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        @media (max-width: 550px) {
+            .card { padding: 35px 25px; }
+            h1 { font-size: 32px; }
+            .score-value { font-size: 38px; }
+            .congrats-text { font-size: 17px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-animation"></div>
+    <div class="leaf-bg" id="leafBg"></div>
+    <div class="glow-circles" id="glowCircles"></div>
+
+    <div class="card">
+        <div class="trophy-icon">🏆</div>
+        <h1>🎉 تبریک! 🎉</h1>
+        <p class="congrats-text">شما با موفقیت تمام مراحل بازی را به پایان رساندید!</p>
+        
+       <div class="encouragement-message" id="encouragementMsg" style="font-size:28px; font-weight:900; margin:20px 0; padding:20px; background:rgba(0,0,0,0.3); border-radius:40px;">
+    ⭐ امتیاز شما عالی ⭐
+</div>
+
+        <div class="stars-display" id="starsDisplay"></div>
+
+        <button class="btn" id="homeBtn">
+            🌱 بازگشت به صفحه اصلی 🌱
+        </button>
+        <div class="footer-message">
+            ♻️ با هم برای زمینی سبزتر ♻️
+        </div>
+    </div>
+
+<script>
+    // برگ‌های متحرک
+    function createLeaves() {
+        const container = document.getElementById('leafBg');
+        for(let i = 0; i < 25; i++) {
+            const leaf = document.createElement('div');
+            leaf.style.left = Math.random() * 100 + '%';
+            leaf.style.animationDelay = Math.random() * 18 + 's';
+            leaf.style.animationDuration = 10 + Math.random() * 14 + 's';
+            leaf.style.width = 18 + Math.random() * 32 + 'px';
+            leaf.style.opacity = 0.07 + Math.random() * 0.1;
+            container.appendChild(leaf);
+        }
+    }
+    createLeaves();
+
+    // دایره‌های نور
+    function createGlowCircles() {
+        const container = document.getElementById('glowCircles');
+        const positions = [[10,20], [85,15], [20,75], [75,85], [50,50], [90,45], [5,60]];
+        positions.forEach((pos, i) => {
+            const circle = document.createElement('div');
+            circle.style.width = 120 + Math.random() * 150 + 'px';
+            circle.style.height = circle.style.width;
+            circle.style.left = pos[0] + '%';
+            circle.style.top = pos[1] + '%';
+            circle.style.animationDelay = i * 1.2 + 's';
+            container.appendChild(circle);
+        });
+    }
+    createGlowCircles();
+
+    // نمایش ستاره‌ها
+    function showStars(score) {
+        const maxScore = 10;
+        const starsDisplay = document.getElementById('starsDisplay');
+        starsDisplay.innerHTML = '';
+        let starCount = Math.min(maxScore, Math.floor(score / 20));
+        starCount = Math.max(0, starCount);
+        
+        for(let i = 0; i < maxScore; i++) {
+            const star = document.createElement('span');
+            star.className = 'star-icon';
+            star.textContent = i < starCount ? '⭐' : '☆';
+            starsDisplay.appendChild(star);
+        }
+    }
+
+    // محاسبه مجموع امتیازات از localStorage (بدون نیاز به سرور)
+    function calculateTotalScore() {
+        let totalScore = 0;
+        const processedKeys = new Set();
+        
+        // لیست کلیدهایی که باید جمع شوند
+        const scoreKeys = [
+            // فصل اول
+            'stage1_1_score', 'stage1_2_score', 'stage1_3_score', 'stage1_4_score', 'stage1_5_score', 'stage1_6_score',
+            // فصل دوم
+            'stage2_1_score', 'stage2_2_score', 'stage2_3_score', 'stage2_4_score', 'stage2_5_score', 'stage2_6_score',
+            // فصل سوم
+            'stage3_1_score', 'stage3_2_score', 'stage3_3_score', 'stage3_4_score', 'stage3_5_score', 'stage3_6_score',
+            'stage3_7_score', 'stage3_8_score', 'stage3_9_score', 'stage3_10_score', 'stage3_11_score', 'stage3_12_score',
+            'stage3_13_score', 'stage3_14_score', 'stage3_15_score', 'stage3_16_score', 'stage3_17_score', 'stage3_18_score',
+            'stage3_19_score', 'stage3_20_score', 'stage3_21_score', 'stage3_22_score', 'stage3_23_score', 'stage3_24_score'
+        ];
+        
+        // جمع کردن امتیازها از کلیدهای مشخص
+        for(let key of scoreKeys) {
+            const value = localStorage.getItem(key);
+            if(value && !isNaN(parseInt(value))) {
+                totalScore += parseInt(value);
+                processedKeys.add(key);
+                console.log(`✅ ${key} = ${value}`);
+            }
+        }
+        
+        // همچنین کلیدهای قدیمی را هم چک کن (stage1Score, stage2Score, stage3Score)
+        const oldKeys = ['stage1Score', 'stage2Score', 'stage3Score'];
+        for(let key of oldKeys) {
+            const value = localStorage.getItem(key);
+            if(value && !isNaN(parseInt(value)) && !processedKeys.has(key)) {
+                totalScore += parseInt(value);
+                console.log(`✅ (قدیمی) ${key} = ${value}`);
+            }
+        }
+        
+        // ذخیره در totalScore برای دفعات بعد
+        localStorage.setItem('totalScore', String(totalScore));
+        
+        console.log(`🎯 مجموع امتیازات محاسبه شده: ${totalScore}`);
+        return totalScore;
+    }
+
+    // بارگذاری امتیاز نهایی
+    function loadFinalScore() {
+        const totalScore = calculateTotalScore();
+        const finalScoreEl = document.getElementById('finalScore');
+        finalScoreEl.textContent = totalScore;
+        showStars(totalScore);
+        
+        if(totalScore >= 50) {
+            createConfetti();
+        }
+    }
+
+    // ساخت ذرات کنفتی
+    function createConfetti() {
+        for(let i = 0; i < 80; i++) {
+            const confetti = document.createElement('div');
+            confetti.className = 'confetti';
+            confetti.style.left = Math.random() * 100 + '%';
+            confetti.style.width = 6 + Math.random() * 12 + 'px';
+            confetti.style.height = confetti.style.width;
+            confetti.style.background = `hsl(${Math.random() * 360}, 80%, 60%)`;
+            confetti.style.animationDuration = 1 + Math.random() * 2 + 's';
+            confetti.style.animationDelay = Math.random() * 1.5 + 's';
+            document.body.appendChild(confetti);
+            setTimeout(() => confetti.remove(), 3000);
+        }
+    }
+
+    // نمایش تمام کلیدهای localStorage در کنسول برای دیباگ
+    function debugLocalStorage() {
+        console.log('=== localStorage contents ===');
+        for(let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            console.log(`${key} = ${localStorage.getItem(key)}`);
+        }
+    }
+
+    // دکمه بازگشت
+    document.getElementById('homeBtn').addEventListener('click', function() {
+        window.location.href = 'index.html';
+    });
+
+    // اجرای دیباگ و بارگذاری امتیاز
+    debugLocalStorage();
+    loadFinalScore();
+</script>
+</body>
+</html>
