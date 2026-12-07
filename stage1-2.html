@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>سناریو ۲ – دیوار آگاهی</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script src="game-core.js"></script>
+  <style>
+    @font-face {
+      font-family: "Yekan";
+      src: local("Yekan"), local("IRYekan");
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: Yekan, sans-serif;
+      background: url("background2.webp") center/cover no-repeat fixed;
+      color: #fff;
+      overflow-x: hidden;
+    }
+
+    /* هدف دارت */
+    .target {
+      position: absolute;
+      top: 150px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 420px;
+      height: 420px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #e53935 0 35%, #ffffff 35% 100%);
+      box-shadow: 0 0 26px rgba(0,0,0,1), 0 0 50px rgba(0,0,0,0.85);
+      transition: transform 0.1s;
+      z-index: 5;
+    }
+
+    .target.shake { animation: targetShake 0.22s ease-out; }
+
+    @keyframes targetShake {
+      0%   { transform: translateX(-50%) translateX(0); }
+      25%  { transform: translateX(-50%) translateX(-6px); }
+      50%  { transform: translateX(-50%) translateX(6px); }
+      75%  { transform: translateX(-50%) translateX(-3px); }
+      100% { transform: translateX(-50%) translateX(0); }
+    }
+
+    /* دارت */
+    .dart {
+      position: absolute;
+      width: 70px;
+      height: 70px;
+      pointer-events: none;
+      z-index: 8;
+      top: 430px;
+      left: calc(50% - 35px);
+      animation: dartIdle 1.4s ease-in-out infinite alternate;
+    }
+
+    .dart::before {
+      content: "";
+      position: absolute;
+      left: 30px;
+      top: 14px;
+      width: 8px;
+      height: 34px;
+      border-radius: 4px;
+      background: linear-gradient(180deg,#ffca28,#f57c00);
+      box-shadow: 0 0 6px rgba(0,0,0,0.8);
+      transform: rotate(15deg);
+    }
+
+    .dart::after {
+      content: "";
+      position: absolute;
+      left: 24px;
+      top: 0;
+      border-width: 0 10px 18px 10px;
+      border-style: solid;
+      border-color: transparent transparent #e53935 transparent;
+      transform: rotate(15deg);
+      filter: drop-shadow(0 0 4px rgba(0,0,0,0.8));
+    }
+
+    @keyframes dartIdle {
+      from { transform: translateY(0) rotate(-4deg); }
+      to   { transform: translateY(-5px) rotate(3deg); }
+    }
+
+    .dart.shooting {
+      animation: none;
+      transition: top 0.35s ease-out, left 0.35s ease-out;
+    }
+
+    /* کارت‌ها پایین صفحه (بزرگ‌تر شد) */
+    .cards-box {
+      position: fixed;
+      left: 0; right: 0;
+      bottom: 0;
+      padding: 18px 18px;
+      background: rgba(0,0,0,0.82);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      justify-content: center;
+      z-index: 40;
+      border-top: 1px solid rgba(255,255,255,0.2);
+
+      min-height: 100px;          /* بزرگ‌تر */
+      padding-bottom: 22px;
+    }
+
+    .card {
+      width: 450px;               /* بزرگ‌تر */
+      max-width: 92vw;
+      padding: 16px 16px;         /* بزرگ‌تر */
+      border-radius: 14px;
+      background: rgba(255,255,255,0.10);
+      border: 1px solid rgba(255,255,255,0.18);
+      text-align: center;
+
+      font-family: "Nunito", sans-serif;
+      font-size: 22px;            /* فونت بزرگ‌تر */
+      font-weight: 800;
+      line-height: 1.9;
+
+      cursor: pointer;
+      transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease, opacity 0.18s;
+      box-shadow: 0 10px 22px rgba(0,0,0,0.75);
+      color: #fff !important;
+      user-select: none;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      background: rgba(255,255,255,0.16);
+      box-shadow: 0 14px 28px rgba(0,0,0,0.90);
+    }
+
+    .card.disabled {
+      opacity: 0.55;
+      cursor: default;
+      pointer-events: none;
+    }
+
+    /* پنل آریا */
+    .aria-panel {
+      position: fixed;
+      right: 20px;
+      top: 200px;
+      width: min(510px, calc(100vw - 40px)); /* کمی بزرگ‌تر */
+      background: rgba(0,0,0,0.7);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      z-index: 30;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 24px rgba(0,0,0,0.85);
+    }
+
+    .aria-avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      overflow: hidden;
+      box-shadow: 0 0 10px rgba(0,0,0,0.8);
+      flex-shrink: 0;
+    }
+
+    .aria-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+    }
+
+    .aria-content { flex: 1; }
+
+    .aria-name {
+      font-size: 12px;
+      opacity: 0.9;
+      color: #b8ff7d;
+      margin-bottom: 6px;
+      font-family: "Nunito", sans-serif;
+      font-weight: 800;
+    }
+
+    /* متن داخل باکس آریا – درشت‌تر و خواناتر */
+.aria-text {
+  font-family: "Nunito", sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.9;
+  color: #ffffff;
+}
+
+    .aria-text span.good { color: #b8ff7d; }
+    .aria-text span.bad  { color: #ffb5b5; }
+
+    /* پنجره پایان */
+    .end-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+
+    .end-modal {
+      background: rgba(0,0,0,0.9);
+      border-radius: 18px;
+      padding: 18px 22px;
+      width: min(420px, 92vw);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 22px 40px rgba(0,0,0,1);
+      text-align: center;
+      color: #fff;
+    }
+
+    .end-title { font-size: 18px; margin-bottom: 8px; font-family: "Nunito", sans-serif; font-weight: 900; }
+    .end-text  { font-size: 15px; line-height: 1.9; margin-bottom: 16px; opacity: 0.98; font-family: "Nunito", sans-serif; font-weight: 700; }
+
+    .btn {
+      border-radius: 999px;
+      border: none;
+      padding: 10px 16px;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 12px 22px rgba(0,0,0,0.9);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+      margin: 0 6px;
+      font-family: "Nunito", sans-serif;
+      font-weight: 800;
+    }
+    .btn-primary { background: linear-gradient(135deg,#b8ff6a,#46ff8f); color: #072313; }
+    .btn-secondary { background: rgba(255,255,255,0.06); color: #fff; }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 16px 28px rgba(0,0,0,1); }
+    .btn:active { transform: translateY(1px); box-shadow: 0 7px 14px rgba(0,0,0,0.85); }
+
+    /* ستاره‌ها: فقط ۳ تا */
+    .stars-box {
+      position: fixed;
+      top: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      z-index: 20;
+    }
+
+    .star {
+      width: 30px;
+      height: 30px;
+      background: url("star-off.webp") center/contain no-repeat;
+      opacity: 0.45;
+      transition: opacity 0.25s, transform 0.25s;
+    }
+
+    .star.active {
+      background: url("star-on.webp") center/contain no-repeat;
+      opacity: 1;
+      transform: scale(1.18);
+      filter: drop-shadow(0 0 6px #ffeb3b);
+    }
+
+    /* تایمر مرجع */
+    .timer-box {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 20px;
+      background: rgba(2,6,23,0.80);
+      border-radius: 20px;
+      border: 1px solid rgba(255,255,255,0.18);
+      box-shadow: 0 8px 30px rgba(0,0,0,0.65);
+      z-index: 40;
+      backdrop-filter: blur(8px);
+    }
+
+    .hourglass {
+      font-size: 34px;
+      animation: flip 2s infinite linear;
+    }
+
+    .time-text {
+      font-family: "Nunito", sans-serif;
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #fff;
+    }
+
+    .timer-warning .time-text { color: #ef4444; }
+
+    @keyframes flip {
+      0%   { transform: rotate(0deg); }
+      50%  { transform: rotate(180deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 700px) {
+      .card { width: 92vw; font-size: 20px; }
+      .cards-box { min-height: 180px; }
+      .aria-panel { right: 10px; width: calc(100vw - 20px); }
+    }
+     .top-bar {
+    padding: 14px 24px 4px;
+    font-size: 22px;
+    font-weight: bold;
+    text-align: center;
+     color: #020617
+  }
+  </style>
+</head>
+
+<body>
+  <div class="top-bar"> کاهش پسماند</div>
+  <!-- ستاره‌ها: فقط ۳ عدد -->
+  <div class="stars-box" id="starsBox">
+    <div class="star"></div>
+    <div class="star"></div>
+    <div class="star"></div>
+  </div>
+
+  <!-- تایمر -->
+  <div class="timer-box" id="timerBox">
+    <span class="hourglass">⏳</span>
+    <span class="time-text" id="timeText">01:00</span>
+  </div>
+
+  <!-- هدف و دارت -->
+  <div class="target" id="target"></div>
+  <div class="dart" id="dart"></div>
+
+  <!-- پنل آریا -->
+  <div class="aria-panel">
+    <div class="aria-avatar">
+      <img src="aria.webp" alt="آریا">
+    </div>
+    <div class="aria-content">
+      <div class="aria-name">آریا – راهنمای پردیس سبز</div>
+      <div class="aria-text" id="ariaText">
+        <span class="good"></span> 3 جمله درست درمورد کاهش پسماند رو انتخاب کن
+       
+      </div>
+    </div>
+  </div>
+
+  <!-- کارت‌ها -->
+  <div class="cards-box" id="cardsBox"></div>
+
+  <!-- پنجره پایان -->
+<!-- پنجره پایان -->
+<div class="end-backdrop" id="endBackdrop">
+  <div class="end-modal">
+    <div class="end-title" id="endTitle">پایان</div>
+    <div class="end-text" id="endText"></div>
+    <button class="btn btn-primary" id="btnNext">مرحله بعدی</button>
+  </div>
+</div>
+
+
+<script>
+  /* =========================
+     تنظیمات مرحله
+  ========================= */
+  const TARGET_SCORE = 3;
+  const GAME_SECONDS = 60;
+  const HAND_SIZE = 3;     // همیشه ۳ کارت روی صفحه
+
+  /* =========================
+     Web Audio
+  ========================= */
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  function playCorrect() {
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(500, audioCtx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(1300, audioCtx.currentTime + 0.18);
+    g.gain.setValueAtTime(0.35, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
+    o.connect(g).connect(audioCtx.destination);
+    o.start();
+    o.stop(audioCtx.currentTime + 0.22);
+  }
+
+  function playWrong() {
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(200, audioCtx.currentTime);
+    g.gain.setValueAtTime(0.35, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+    o.connect(g).connect(audioCtx.destination);
+    o.start();
+    o.stop(audioCtx.currentTime + 0.25);
+  }
+
+  function playHit() {
+    const noise = audioCtx.createBufferSource();
+    const buffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.06, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+    noise.buffer = buffer;
+    noise.connect(audioCtx.destination);
+    noise.start();
+  }
+
+  /* =========================
+     داده‌ها
+  ========================= */
+  const allItems = [
+    { text:"نوشیدن آب بطری باعث افزایش تولید زباله می‌شود.", correct:true },
+    { text:"استفاده از لیوان‌های قابل استفاده مجدد، تولید زباله را کاهش می‌دهد.", correct:true },
+    { text:"خشک کردن دست‌ها با دستمال کاغذی تولید زباله را افزایش می‌دهد.", correct:true },
+    { text:"زباله‌هایی که بازیافت شوند، آلودگی ایجاد نمی‌کنند.", correct:true },
+
+    { text:"بطری‌های پلاستیکی برای محیط زیست بهتر از بطری‌های شیشه‌ای هستند.", correct:false },
+    { text:"زباله‌های روی زمین ناشی از کمبود سطل‌زباله هستند.", correct:false },
+    { text:"آوردن ناهار از خانه باعث افزایش تولید زباله می‌شود", correct:false },
+    { text:"ته‌سیگارها قابل تجزیه هستند.", correct:false },
+  ];
+  const SCORE_API = "/submit-score";
+
+  function getPlayerName() {
+      return localStorage.getItem("playerName") || "مهمان";
+  }
+
+  async function sendScoreToServer(score, stageName) {
+      try {
+          const response = await fetch(SCORE_API, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                  name: getPlayerName(),
+                  score: score,
+                  stage: stageName
+              })
+          });
+          const result = await response.json();
+          if (result.status === 'success') {
+              console.log('✅ امتیاز ذخیره شد');
+          }
+      } catch(error) {
+          console.log('❌ خطا:', error);
+      }
+  }
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  /* =========================
+     DOM
+  ========================= */
+  const cardsBox    = document.getElementById("cardsBox");
+  const ariaText    = document.getElementById("ariaText");
+  const dart        = document.getElementById("dart");
+  const target      = document.getElementById("target");
+
+  const timerBox    = document.getElementById("timerBox");
+  const timeText    = document.getElementById("timeText");
+
+  const endBackdrop = document.getElementById("endBackdrop");
+  const endTitle    = document.getElementById("endTitle");
+  const endText     = document.getElementById("endText");
+const btnNext = document.getElementById("btnNext");
+
+
+  const stars = Array.from(document.querySelectorAll(".star"));
+
+  /* =========================
+     وضعیت بازی
+  ========================= */
+  let score = 0;
+  let gameEnded = false;
+  let isAnimating = false;
+
+  // این دو تا مخزن جدا می‌شوند تا همیشه بتوانیم تضمین درست داشته باشیم
+  let correctPool = [];
+  let wrongPool = [];
+
+  // دستی که روی صفحه نمایش می‌دهیم
+  let hand = []; // [{text, correct}, ...]
+
+  /* =========================
+     تایمر
+  ========================= */
+  let timeLeft = GAME_SECONDS;
+  let timerInterval = null;
+
+  function updateTimerUI() {
+    const m = String(Math.floor(timeLeft / 60)).padStart(2, "0");
+    const s = String(timeLeft % 60).padStart(2, "0");
+    timeText.textContent = `${m}:${s}`;
+  }
+
+  function startTimer() {
+    clearInterval(timerInterval);
+    timeLeft = GAME_SECONDS;
+    timerBox.classList.remove("timer-warning");
+    updateTimerUI();
+
+    timerInterval = setInterval(() => {
+      if (gameEnded) {
+        clearInterval(timerInterval);
+        return;
+      }
+      timeLeft--;
+      updateTimerUI();
+
+      if (timeLeft <= 10) timerBox.classList.add("timer-warning");
+      if (timeLeft <= 0) endGame(false);
+    }, 1000);
+  }
+
+  /* =========================
+     ستاره + امتیاز (فقط درست)
+  ========================= */
+  function activateStar() {
+    if (score >= stars.length) return;
+    stars[score].classList.add("active");
+    score++;
+    if (score >= TARGET_SCORE) endGame(true);
+  }
+
+  /* =========================
+     شلیک دارت
+  ========================= */
+  function shootDart(isCorrect) {
+    const tRect = target.getBoundingClientRect();
+    const dRect = dart.getBoundingClientRect();
+
+    const startX = tRect.left + tRect.width / 2 - dRect.width / 2;
+    const startY = tRect.bottom + 40;
+
+    dart.classList.remove("shooting");
+    dart.style.transition = "none";
+    dart.style.left = startX + "px";
+    dart.style.top  = startY + "px";
+    void dart.offsetWidth;
+
+    dart.classList.add("shooting");
+    dart.style.transition = "top 0.35s ease-out, left 0.35s ease-out";
+
+    let targetX, targetY;
+
+    if (isCorrect) {
+      targetX = tRect.left + tRect.width / 2 - dRect.width / 2;
+      targetY = tRect.top + tRect.height / 2 - dRect.height * 0.7;
+    } else {
+      const r = tRect.width * 0.45;
+      const centerX = tRect.left + tRect.width / 2;
+      const centerY = tRect.top + tRect.height / 2;
+      const angles = [30,60,120,150,210,240,300,330];
+      const angleDeg = angles[Math.floor(Math.random()*angles.length)];
+      const angleRad = angleDeg * Math.PI / 180;
+      const hitX = centerX + r * Math.cos(angleRad);
+      const hitY = centerY + r * Math.sin(angleRad);
+      targetX = hitX - dRect.width / 2;
+      targetY = hitY - dRect.height / 2;
+    }
+
+    dart.style.left = targetX + "px";
+    dart.style.top  = targetY + "px";
+
+    setTimeout(() => {
+      target.classList.add("shake");
+      playHit();
+      setTimeout(() => target.classList.remove("shake"), 230);
+    }, 260);
+  }
+
+  /* ============================================================
+     منطق تضمین: همیشه حداقل ۱ درست داخل ۳ کارت
+  ============================================================ */
+  function buildSmartPool() {
+    const shuffled = shuffle(allItems);
+    correctPool = shuffled.filter(x => x.correct);
+    wrongPool   = shuffled.filter(x => !x.correct);
+  }
+
+  function takeOneFrom(poolArr) {
+    // اگر ته کشید، دوباره از همان دسته shuffle می‌کنیم (برای اینکه گیر نکند)
+    if (poolArr.length === 0) return null;
+    return poolArr.pop();
+  }
+
+  function refillIfEmpty() {
+    // اگر هر کدام خالی شد، از داده‌های اولیه دوباره می‌سازیم (اما بدون بهم ریختن progress ستاره‌ها)
+    if (correctPool.length === 0 || wrongPool.length === 0) {
+      // بازسازی کامل، ولی دقت کن: درست‌هایی که قبلاً گرفته شده مهم نیست، چون برد با ستاره‌هاست.
+      buildSmartPool();
+    }
+  }
+
+  function drawSmartHand() {
+    // هدف: hand با اندازه HAND_SIZE و حداقل ۱ کارت correct
+
+    refillIfEmpty();
+
+    const newHand = [];
+
+    // 1) اول حتماً یک کارت درست می‌گذاریم (تا تضمین شود)
+    let c = takeOneFrom(correctPool);
+    if (!c) {
+      // اگر به هر دلیلی نبود، دوباره بساز
+      buildSmartPool();
+      c = takeOneFrom(correctPool);
+    }
+    if (c) newHand.push(c);
+
+    // 2) بقیه کارت‌ها را از ترکیب غلط/درست پر می‌کنیم
+    while (newHand.length < HAND_SIZE) {
+      // وزن دادن: معمولاً غلط بیشتر باشد برای چالش
+      const pickWrong = Math.random() < 0.70;
+
+      let item = null;
+      if (pickWrong) item = takeOneFrom(wrongPool) || takeOneFrom(correctPool);
+      else item = takeOneFrom(correctPool) || takeOneFrom(wrongPool);
+
+      if (!item) {
+        buildSmartPool();
+        continue;
+      }
+
+      // جلوگیری از تکرار متن در همان دست
+      if (newHand.some(x => x.text === item.text)) continue;
+
+      newHand.push(item);
+    }
+
+    // 3) دست را shuffle می‌کنیم که درست همیشه جای ثابت نباشد
+    return shuffle(newHand);
+  }
+
+  function renderHand() {
+    cardsBox.innerHTML = "";
+    hand.forEach((item) => {
+      const c = document.createElement("div");
+      c.className = "card";
+      c.textContent = item.text;
+      c.dataset.correct = item.correct ? "true" : "false";
+      cardsBox.appendChild(c);
+    });
+  }
+function saveFinalScore() {
+  // امتیاز تجمعی کل بازی
+  const prevTotal = parseInt(localStorage.getItem("totalScore") || "0", 10);
+  localStorage.setItem("totalScore", String(prevTotal + score));
+
+  // امتیاز همین مرحله
+  localStorage.setItem("stage2Score", String(score));
+}
+  /* =========================
+     پایان بازی
+  ========================= */
+function endGame(won) {
+  if (gameEnded) return;
+  gameEnded = true;
+
+  clearInterval(timerInterval);
+
+  // ⭐ ذخیره امتیاز نهایی
+  saveFinalScore();
+sendScoreToServer(score, "stage1-2");
+  if (won) {
+    endTitle.textContent = "آفرین! ⭐";
+    endText.innerHTML = `
+      تو ۳ جمله درست را پیدا کردی و مرحله را کامل کردی 🎉<br>
+      امتیاز این مرحله: <b>${score}</b> از 3<br>
+      امتیاز ذخیره شد ✅
+    `;
+  } else {
+    endTitle.textContent = "زمان تمام شد ⏳";
+    endText.innerHTML = `
+      زمان مرحله به پایان رسید.<br>
+      امتیاز این مرحله: <b>${score}</b> از 3<br>
+      امتیاز ذخیره شد ✅
+    `;
+  }
+
+  endBackdrop.style.display = "flex";
+}
+
+  /* =========================
+     کلیک کارت‌ها
+  ========================= */
+  cardsBox.addEventListener("click", (e) => {
+    if (gameEnded || isAnimating) return;
+
+    const cardEl = e.target.closest(".card");
+    if (!cardEl) return;
+
+    isAnimating = true;
+
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().catch(()=>{});
+    }
+
+    const isCorrect = cardEl.dataset.correct === "true";
+
+    if (isCorrect) {
+      cardEl.classList.add("disabled");
+      cardEl.style.background = "rgba(120,255,160,0.40)";
+      ariaText.innerHTML = `<span class="good">آفرین!</span> این جمله درست است.`;
+
+      playCorrect();
+      shootDart(true);
+      activateStar();
+
+      // حذف کارت درست از hand و جایگزینی با یک کارت جدید، اما تضمین درست برقرار بماند
+      setTimeout(() => {
+        // 1) کارت انتخاب شده را از hand حذف کن
+        const text = cardEl.textContent;
+        hand = hand.filter(x => x.text !== text);
+
+        // 2) اگر بازی تمام نشده، hand را دوباره هوشمند پر کن (۳تایی و تضمین درست)
+        if (!gameEnded) {
+          // برای جلوگیری از گیر: اگر الان هیچ درست داخل hand نبود، دست را از نو می‌سازیم
+          const hasCorrect = hand.some(x => x.correct);
+          if (!hasCorrect) {
+            hand = drawSmartHand();
+          } else {
+            // فقط یک آیتم اضافه کن و بعد shuffle کن
+            refillIfEmpty();
+            let added = null;
+            // سعی کن آیتم تکراری نده
+            for (let tries = 0; tries < 20; tries++) {
+              const pickWrong = Math.random() < 0.70;
+              const cand = pickWrong ? (takeOneFrom(wrongPool) || takeOneFrom(correctPool))
+                                     : (takeOneFrom(correctPool) || takeOneFrom(wrongPool));
+              if (!cand) { buildSmartPool(); continue; }
+              if (hand.some(x => x.text === cand.text)) continue;
+              added = cand;
+              break;
+            }
+            if (added) hand.push(added);
+            hand = shuffle(hand);
+          }
+          renderHand();
+        }
+
+        isAnimating = false;
+      }, 420);
+
+    } else {
+      cardEl.style.background = "rgba(255,120,120,0.45)";
+      ariaText.innerHTML = `<span class="bad">این یکی درست نبود.</span> `;
+
+      playWrong();
+      shootDart(false);
+
+      setTimeout(() => {
+        isAnimating = false;
+      }, 420);
+    }
+  });
+
+  /* =========================
+     شروع بازی
+  ========================= */
+  function initGame() {
+    gameEnded = false;
+    isAnimating = false;
+    score = 0;
+
+    stars.forEach(s => s.classList.remove("active"));
+
+    buildSmartPool();
+    hand = drawSmartHand();
+    renderHand();
+
+    startTimer();
+  }
+
+  btnNext.addEventListener("click", () => {
+  // آدرس مرحله بعدی را اینجا تنظیم کن
+  window.location.href = "stage1-3.html";
+});
+
+
+  initGame();
+</script>
+
+</body>
+</html>

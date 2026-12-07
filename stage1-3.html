@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
+  <title>سناریو ۳ – مسیر تفکیک در مبدأ</title>
+<script src="game-core.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    @font-face{ font-family:"Yekan"; src: local("Yekan"), local("IRYekan"); }
+    *{ box-sizing:border-box; }
+
+    body{
+      margin:0; padding:0;
+      font-family:Yekan, sans-serif;
+      background: #071016 url("letter1.webp") center/130% no-repeat fixed;
+      color:#fff;
+      overflow:hidden;
+    }
+
+    .overlay{
+      position:fixed; inset:0;
+      background: radial-gradient(circle at top, rgba(255,255,255,0.05), rgba(0,0,0,0.78));
+      z-index:0;
+    }
+
+    /* عنوان بالا (ثابت، بدون اینکه چیزی را هل بدهد) */
+    .top-bar{
+      position:fixed;
+      top: 20px;
+      left:50%;
+      transform:translateX(-50%);
+      z-index:70;
+      font-size: 22px;
+      font-weight: 900;
+      color:#fff;
+      text-shadow: 0 10px 26px rgba(0,0,0,0.9);
+      pointer-events:none;
+      font-family:"Nunito", sans-serif;
+    }
+
+    /* ⭐ Stars (10) */
+    .stars-box{
+      position:fixed;
+      top: 80px;
+      left:50%;
+      transform:translateX(-50%);
+      display:flex;
+      gap:6px;
+      z-index:60;
+      pointer-events:none;
+    }
+    .star{
+      width:26px; height:26px;
+      background:url("star-off.webp") center/contain no-repeat;
+      opacity:.45;
+      transition: opacity .25s, transform .25s;
+    }
+    .star.active{
+      background:url("star-on.webp") center/contain no-repeat;
+      opacity:1;
+      transform:scale(1.22);
+      filter: drop-shadow(0 0 6px #ffeb3b);
+    }
+
+    /* ⏳ Timer */
+    .timer-box{
+      position:fixed;
+      top:20px; left:20px;
+      display:flex;
+      align-items:center;
+      gap:12px;
+      padding:10px 20px;
+      background: rgba(2,6,23,0.80);
+      border-radius:20px;
+      border:1px solid rgba(255,255,255,0.18);
+      box-shadow: 0 8px 30px rgba(0,0,0,0.65);
+      z-index:60;
+      backdrop-filter: blur(8px);
+    }
+    .hourglass{ font-size:34px; animation: flip 2s infinite linear; }
+    .time-text{
+      font-family:"Nunito", sans-serif;
+      font-size:34px;
+      font-weight:800;
+      letter-spacing:1px;
+      color:#fff;
+    }
+    .timer-warning .time-text{ color:#ef4444; }
+    @keyframes flip{
+      0%{ transform: rotate(0deg); }
+      50%{ transform: rotate(180deg); }
+      100%{ transform: rotate(360deg); }
+    }
+
+    /* صحنه بازی */
+    .scene{
+      position:relative;
+      z-index:1;
+      width:100vw;
+      height:100vh;
+    }
+
+    /* زمین بازی (۳ لاین) */
+    .arena{
+      position:absolute;
+      left:0; right:0;
+      top: 130px;              /* زیر تایمر/ستاره‌ها */
+      bottom: 110px;           /* جا برای پنل آریا */
+      margin: 0 auto;
+      width: min(1100px, 96vw);
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(0,0,0,0.20);
+      backdrop-filter: blur(6px);
+      box-shadow: 0 18px 46px rgba(0,0,0,0.85);
+      overflow:hidden;
+    }
+
+    .lanes{
+      position:absolute; inset:0;
+      display:grid;
+      grid-template-rows: 1fr 1fr 1fr;
+    }
+    .lane{
+      position:relative;
+      border-top: 1px dashed rgba(255,255,255,0.10);
+    }
+    .lane:first-child{ border-top:none; }
+
+    /* راه (خط حرکت) */
+    .lane::after{
+      content:"";
+      position:absolute;
+      left:0; right:0;
+      top:50%;
+      height:2px;
+      transform:translateY(-50%);
+      background: linear-gradient(90deg, rgba(255,255,255,0.06), rgba(255,255,255,0.16), rgba(255,255,255,0.06));
+      opacity: .55;
+    }
+/* هر لاین مثل جاده */
+.lane{
+  position: relative;
+  overflow: hidden;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  background:
+    /* بافت دانه‌ای خیلی ظریف */
+    radial-gradient(circle at 20% 30%, rgba(255,255,255,0.05) 0 1px, transparent 2px),
+    radial-gradient(circle at 70% 60%, rgba(255,255,255,0.04) 0 1px, transparent 2px),
+    radial-gradient(circle at 40% 80%, rgba(255,255,255,0.03) 0 1px, transparent 2px),
+    /* گرادیان آسفالت */
+    linear-gradient(180deg, rgba(255,255,255,0.06), rgba(0,0,0,0.10));
+  background-size: 140px 140px, 160px 160px, 180px 180px, 100% 100%;
+}
+
+/* خط‌کشی وسط (خط‌چین) */
+.lane::after{
+  content:"";
+  position:absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  transform: translateY(-50%);
+  opacity: .75;
+
+  /* خط‌چین */
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255,255,255,0.00) 0 18px,
+      rgba(255, 255, 255, 0.4) 18px 42px,
+      rgba(255,255,255,0.00) 42px 60px
+    );
+  filter: drop-shadow(0 2px 2px rgba(0,0,0,0.45));
+}
+
+/* شانه‌های جاده (لبه‌های بالا/پایین) */
+.lane::before{
+  content:"";
+  position:absolute;
+  inset: 0;
+  pointer-events:none;
+
+  background:
+    linear-gradient(to bottom,
+      rgba(255,255,255,0.10) 0px,
+      rgba(255,255,255,0.02) 8px,
+      rgba(0,0,0,0.00) 12px,
+      rgba(0,0,0,0.00) calc(100% - 12px),
+      rgba(255,255,255,0.02) calc(100% - 8px),
+      rgba(255,255,255,0.10) 100%
+    );
+  opacity: .75;
+}
+
+/* خط جداکننده بین لاین‌ها */
+.lane:first-child{ border-top: none; }
+
+    /* کامیون/آدمک ثابت در سمت چپ */
+    .player{
+  position:absolute;
+  left: 36px;
+
+  width: 140px;     /* قابل تغییر */
+  height: 90px;
+
+  background: none;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+
+  display:flex;
+  align-items:center;
+  justify-content:center;
+
+  transform: translateY(-50%);
+  z-index: 5;
+  pointer-events: none;
+}
+    .player .emoji{ font-size: 80px; }
+
+    /* کارت/تابلو ورودی (از راست می‌آید) */
+    .gate{
+  position:absolute;
+  right: 0;                 /* ما با JS مقدار right را تنظیم می‌کنیم */
+  height: 58px;
+  border-radius: 16px;
+  padding: 10px 14px;
+  display: inline-flex;     /* مهم */
+  align-items:center;
+  gap: 12px;
+  width: fit-content;       /* مهم */
+  max-width: min(760px, 78vw);
+  box-sizing: border-box;
+  border: 1px solid rgba(255,255,255,0.16);
+  background: rgba(0,0,0,0.55);
+  box-shadow: 0 18px 36px rgba(0,0,0,0.85);
+  backdrop-filter: blur(10px);
+  transform: translateY(-50%);
+  top: 50%;
+  z-index: 4;
+}
+
+    .gate .badge{
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display:grid;
+      place-items:center;
+      font-size: 20px;
+      flex-shrink:0;
+      border:1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.08);
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.25);
+    }
+    .gate .text{
+  font-family:"Nunito", sans-serif;
+  font-weight: 800;
+  font-size: 16px;
+  line-height: 1.6;
+  white-space: nowrap;      /* مهم: اندازه دقیق طول جمله */
+}
+
+    /* لاین انتخابی: هایلایت ظریف */
+   .lane.selected{
+  box-shadow: inset 0 0 0 2px rgba(184,255,122,0.18);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(184,255,122,0.10), rgba(0,0,0,0.00) 60%),
+    radial-gradient(circle at 20% 30%, rgba(255,255,255,0.05) 0 1px, transparent 2px),
+    radial-gradient(circle at 70% 60%, rgba(255,255,255,0.04) 0 1px, transparent 2px),
+    radial-gradient(circle at 40% 80%, rgba(255,255,255,0.03) 0 1px, transparent 2px),
+    linear-gradient(180deg, rgba(255,255,255,0.08), rgba(0,0,0,0.10));
+}
+
+
+    /* کنترل موبایل */
+    .controls{
+      position:fixed;
+      right: 18px;
+      bottom: 120px;
+      display:flex;
+      flex-direction:column;
+      gap: 10px;
+      z-index:70;
+    }
+    .ctrl-btn{
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      border:none;
+      background: rgba(255,255,255,0.14);
+      color:#fff;
+      font-size: 22px;
+      box-shadow: 0 12px 22px rgba(0,0,0,0.75);
+      backdrop-filter: blur(10px);
+      cursor:pointer;
+      user-select:none;
+    }
+    .ctrl-btn:active{ transform: translateY(1px); }
+
+    /* پنل آریا پایین صفحه */
+    .aria-panel{
+      position:fixed;
+      left:22px;
+      right:22px;
+      bottom:16px;
+      margin:0 auto;
+      background: rgba(0,0,0,0.55);
+      border-radius: 18px;
+      padding: 8px 12px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 -10px 24px rgba(0,0,0,0.90);
+      display:flex;
+      align-items:flex-start;
+      gap:8px;
+      z-index:70;
+    }
+    .aria-panel.aria-flash{ animation: ariaFlash .6s ease-out; }
+    @keyframes ariaFlash{
+      0%{ box-shadow:0 -10px 24px rgba(160,255,130,0.0); transform: translateY(0); }
+      50%{ box-shadow:0 -10px 32px rgba(160,255,130,0.55); transform: translateY(-2px); }
+      100%{ box-shadow:0 -10px 24px rgba(160,255,130,0.0); transform: translateY(0); }
+    }
+    .aria-avatar{
+      width:40px; height:40px;
+      border-radius:50%;
+      overflow:hidden;
+      box-shadow: 0 0 10px rgba(0,0,0,0.8);
+      flex-shrink:0;
+    }
+    .aria-avatar img{
+      width:100%; height:100%;
+      object-fit:cover;
+      display:block;
+    }
+    .aria-bubble{
+      flex:1;
+      background: rgba(0,0,0,0.75);
+      border-radius: 18px;
+      padding: 8px 10px;
+      border: 1px solid rgba(255,255,255,0.08);
+      position:relative;
+    }
+    .aria-bubble::before{
+      content:"";
+      position:absolute;
+      top: 14px;
+      right: -8px;
+      border-width: 6px 0 6px 8px;
+      border-style: solid;
+      border-color: transparent transparent transparent rgba(0,0,0,0.75);
+    }
+    .aria-name{
+      font-size:11px;
+      opacity:.85;
+      color:#b8ff7d;
+      margin-bottom: 3px;
+      font-family:"Nunito", sans-serif;
+      font-weight: 900;
+    }
+    .aria-text{
+      font-family:"Nunito", sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.9;
+      color:#fff;
+    }
+    .aria-text span.good{ color:#b8ff7d; }
+    .aria-text span.bad{ color:#ffb5b5; }
+
+    /* شروع */
+    .start-overlay{
+      position:fixed;
+      inset:0;
+      background: radial-gradient(circle at top, rgba(0,0,0,0.70), rgba(0,0,0,0.95));
+      z-index:90;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      padding: 0 18px;
+    }
+    .start-title{
+      font-family:"Nunito", sans-serif;
+      font-weight: 900;
+      font-size: 22px;
+      margin-bottom: 8px;
+    }
+    .start-desc{
+      max-width: 620px;
+      font-size: 14px;
+      opacity:.92;
+      line-height: 1.9;
+      margin-bottom: 18px;
+    }
+    .btn{
+      border-radius: 999px;
+      border:none;
+      padding: 10px 18px;
+      font-size: 14px;
+      cursor:pointer;
+      box-shadow: 0 12px 22px rgba(0,0,0,0.9);
+      transition: transform .18s ease, box-shadow .18s ease;
+      font-family:"Nunito", sans-serif;
+      font-weight: 800;
+    }
+    .btn:active{ transform: translateY(1px); box-shadow: 0 7px 14px rgba(0,0,0,0.85); }
+    .btn-primary{
+      background: linear-gradient(135deg,#b8ff6a,#46ff8f);
+      color:#072313;
+    }
+
+    /* پایان */
+    .end-backdrop{
+      position:fixed;
+      inset:0;
+      background: rgba(0,0,0,0.75);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      z-index:95;
+    }
+    .end-modal{
+      background: rgba(0,0,0,0.90);
+      border-radius: 22px;
+      padding: 18px 22px;
+      width: min(420px, 92vw);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 22px 40px rgba(0,0,0,1);
+      text-align:center;
+      color:#fff;
+    }
+    .end-title{
+      font-family:"Nunito", sans-serif;
+      font-weight: 900;
+      font-size: 18px;
+      margin-bottom: 8px;
+    }
+    .end-text{
+      font-family:"Nunito", sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      line-height: 1.9;
+      opacity:.98;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 760px){
+      .gate{ width: min(520px, 74vw); }
+      .aria-text{ font-size: 19px; }
+      .controls{ right: 10px; bottom: 118px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="overlay"></div>
+
+  <div class="top-bar"> محل تفکیک در مبدأ</div>
+
+  <!-- ⭐ Stars -->
+<div class="stars-box" id="starsBox">
+  <div class="star"></div>
+  <div class="star"></div>
+  <div class="star"></div>
+</div>
+
+  <!-- ⏳ Timer -->
+  <div class="timer-box" id="timerBox">
+    <span class="hourglass">⏳</span>
+    <span class="time-text" id="timeText">01:00</span>
+  </div>
+
+  <div class="scene">
+
+    <!-- زمین بازی -->
+    <div class="arena" id="arena">
+      <div class="lanes" id="lanes">
+        <div class="lane" data-lane="0"></div>
+        <div class="lane" data-lane="1"></div>
+        <div class="lane" data-lane="2"></div>
+      </div>
+
+      <!-- بازیکن -->
+      <div class="player" id="player">
+        <span class="emoji">🚚</span>
+      </div>
+    </div>
+
+    <!-- کنترل موبایل -->
+    <div class="controls">
+      <button class="ctrl-btn" id="btnUp"   aria-label="بالا">⬆️</button>
+      <button class="ctrl-btn" id="btnDown" aria-label="پایین">⬇️</button>
+    </div>
+
+    <!-- پنل آریا -->
+    <div class="aria-panel" id="ariaPanel">
+      <div class="aria-avatar">
+        <img src="aria.webp" alt="آریا">
+      </div>
+      <div class="aria-bubble">
+        <div class="aria-name">آریا – راهنمای پردیس سبز</div>
+        <div class="aria-text" id="ariaText">
+          کامیون را بین سه لاین جابه‌جا کن. هر تابلو که رسید اگر محلِ
+          <span class="good">تفکیک در مبدأ</span> بود، روی همان لاین بمان تا ⭐ بگیری.
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- شروع -->
+  <div class="start-overlay" id="startOverlay">
+    <div class="start-title">ماموریت: انتخاب محل درست تفکیک</div>
+    <div class="start-desc">
+      تابلوهای مختلف از سمت راست وارد می‌شوند. فقط تابلوهایی که به
+      <span class="good">تفکیک در مبدأ</span> مربوط‌اند امتیاز دارند.
+      باید در ۶۰ ثانیه، <b>3 ستاره</b> کامل کنی.
+      <br><br>
+      کنترل: <b>↑/↓</b> با دکمه‌های سمت راست.
+    </div>
+    <button class="btn btn-primary" id="btnStart">شروع بازی</button>
+  </div>
+
+  <!-- پایان -->
+  <div class="end-backdrop" id="endBackdrop">
+    <div class="end-modal">
+      <div class="end-title" id="endTitle">پایان</div>
+      <div class="end-text" id="endText"></div>
+      <button class="btn btn-primary" id="btnNext">مرحله بعدی</button>
+    </div>
+  </div>
+
+<script>
+    window.onerror = (m, s, l, c) => alert(`JS Error: ${m}\n${l}:${c}`);
+/* =========================
+   تنظیمات
+========================= */
+const TARGET_SCORE = 3;
+const GAME_SECONDS = 60;
+
+const LANES = 3;
+const GATE_SPEED = 3.2;           // سرعت حرکت تابلو
+const SPAWN_EVERY_MS = 1450;      // فاصله تولید تابلو
+const HIT_X = 140;                // نقطه عبور از جلوی بازیکن (تقریباً هم‌راستا با کامیون)
+
+/* =========================
+   صدا (WebAudio مثل نمونه‌ها)
+========================= */
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+function ensureAudio(){ if (audioCtx.state === "suspended") audioCtx.resume().catch(()=>{}); }
+
+function playCorrect(){
+  ensureAudio();
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(520, audioCtx.currentTime);
+  o.frequency.exponentialRampToValueAtTime(1400, audioCtx.currentTime + 0.18);
+  g.gain.setValueAtTime(0.32, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
+  o.connect(g).connect(audioCtx.destination);
+  o.start(); o.stop(audioCtx.currentTime + 0.22);
+}
+
+function playWrong(){
+  ensureAudio();
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = "sawtooth";
+  o.frequency.setValueAtTime(210, audioCtx.currentTime);
+  g.gain.setValueAtTime(0.32, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+  o.connect(g).connect(audioCtx.destination);
+  o.start(); o.stop(audioCtx.currentTime + 0.25);
+}
+
+/* جینگِل کوتاه موفقیت */
+function playSuccess(){
+  ensureAudio();
+  const notes = [740, 980, 1240];
+  notes.forEach((f,i)=>{
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(f, audioCtx.currentTime + i*0.09);
+    g.gain.setValueAtTime(0.0001, audioCtx.currentTime + i*0.09);
+    g.gain.exponentialRampToValueAtTime(0.28, audioCtx.currentTime + i*0.09 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i*0.09 + 0.10);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(audioCtx.currentTime + i*0.09);
+    o.stop(audioCtx.currentTime + i*0.09 + 0.12);
+  });
+}
+
+/* =========================
+   داده گزینه‌ها (همان‌ها)
+========================= */
+const PLATFORM_TYPES = { GOOD:"good", MEH:"meh", BAD:"bad" };
+
+const specs = [
+  { text:"آشپزخانه خانه – تفکیک در مبدأ", type: PLATFORM_TYPES.GOOD },
+  { text:"محل تولید زباله در رستوران (پشت صحنه)", type: PLATFORM_TYPES.GOOD },
+  { text:"مبدا تولید زباله", type: PLATFORM_TYPES.GOOD },
+  { text:"اتاق تفکیک داخلی بیمارستان (قبل از خروج پسماند)", type: PLATFORM_TYPES.GOOD },
+
+  { text:"محل دفن زباله ", type: PLATFORM_TYPES.BAD },
+  { text:"کنار رودخانه و مسیل‌ها", type: PLATFORM_TYPES.BAD },
+  { text:"مخازن زباله نصب شده توسط شهرداری", type: PLATFORM_TYPES.BAD },
+  { text:"ایستگاه های بازیافت شهرداری", type: PLATFORM_TYPES.BAD }
+];
+const SCORE_API = "/submit-score";
+
+function getPlayerName() {
+    return localStorage.getItem("playerName") || "مهمان";
+}
+
+async function sendScoreToServer(score, stageName) {
+    try {
+        const response = await fetch(SCORE_API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                name: getPlayerName(),
+                score: score,
+                stage: stageName
+            })
+        });
+        const result = await response.json();
+        if (result.status === 'success') {
+            console.log('✅ امتیاز ذخیره شد');
+        }
+    } catch(error) {
+        console.log('❌ خطا:', error);
+    }
+}
+/* =========================
+   DOM
+========================= */
+const arena       = document.getElementById("arena");
+const lanesEl     = document.getElementById("lanes");
+const laneEls     = Array.from(document.querySelectorAll(".lane"));
+const playerEl    = document.getElementById("player");
+
+const ariaPanel   = document.getElementById("ariaPanel");
+const ariaText    = document.getElementById("ariaText");
+
+const stars       = Array.from(document.querySelectorAll("#starsBox .star"));
+
+const timerBox    = document.getElementById("timerBox");
+const timeText    = document.getElementById("timeText");
+
+const startOverlay= document.getElementById("startOverlay");
+const btnStart    = document.getElementById("btnStart");
+
+const endBackdrop = document.getElementById("endBackdrop");
+const endTitle    = document.getElementById("endTitle");
+const endText     = document.getElementById("endText");
+const btnNext     = document.getElementById("btnNext");
+
+const btnUp       = document.getElementById("btnUp");
+const btnDown     = document.getElementById("btnDown");
+
+/* =========================
+   وضعیت بازی
+========================= */
+let currentLane = 0;            // 0..2
+let score = 0;
+let gameEnded = false;
+
+let timeLeft = GAME_SECONDS;
+let timerInterval = null;
+
+let spawnInterval = null;
+let activeGates = [];           // {el, lane, type, x, hit}
+const GAP_PX = 40;   // فاصله امن بین دو تابلو در یک لاین
+const SAFE_OUTSIDE = 60; // چقدر بیرون از لبه راست شروع کند
+
+/* =========================
+   کمک‌تابع UI
+========================= */
+function animateAria(){
+  ariaPanel.classList.remove("aria-flash");
+  void ariaPanel.offsetWidth;
+  ariaPanel.classList.add("aria-flash");
+}
+
+function setAria(html){
+  ariaText.innerHTML = html;
+  animateAria();
+}
+function setLane(lane){
+  currentLane = Math.max(0, Math.min(LANES - 1, lane));
+
+  const pct = ((currentLane + 0.5) / LANES) * 100;
+  playerEl.style.top = pct + "%";
+
+  laneEls.forEach(el => el.classList.remove("selected"));
+  laneEls[currentLane].classList.add("selected");
+}
+
+
+function activateStar(){
+  if (score >= TARGET_SCORE) return;
+  stars[score].classList.add("active");
+  score++;
+  if (score >= TARGET_SCORE) endGame(true);
+}
+
+/* =========================
+   تایمر
+========================= */
+function updateTimerUI(){
+  const m = String(Math.floor(timeLeft/60)).padStart(2,"0");
+  const s = String(timeLeft%60).padStart(2,"0");
+  timeText.textContent = `${m}:${s}`;
+}
+
+function startTimer(){
+  clearInterval(timerInterval);
+  timeLeft = GAME_SECONDS;
+  timerBox.classList.remove("timer-warning");
+  updateTimerUI();
+
+  timerInterval = setInterval(()=>{
+    if (gameEnded) { clearInterval(timerInterval); return; }
+    timeLeft--;
+    updateTimerUI();
+    if (timeLeft <= 10) timerBox.classList.add("timer-warning");
+    if (timeLeft <= 0) endGame(false);
+  }, 1000);
+}
+
+/* =========================
+   تولید تابلوها
+   - برای اینکه بازی منصف باشد: احتمال GOOD بیشتر است
+========================= */
+function pickSpec(){
+  const r = Math.random();
+
+  if (r < 0.65) {
+    const goods = specs.filter(s => s.type === PLATFORM_TYPES.GOOD);
+    return goods[Math.floor(Math.random() * goods.length)];
+  } else {
+    const bads = specs.filter(s => s.type === PLATFORM_TYPES.BAD);
+    return bads[Math.floor(Math.random() * bads.length)];
+  }
+}
+
+function makeGate(){
+  const lane = Math.floor(Math.random() * LANES);
+  const spec = pickSpec();
+
+  const gate = document.createElement("div");
+  gate.className = `gate ${spec.type}`;
+
+  const badge = document.createElement("div");
+  badge.className = "badge";
+  badge.textContent = (spec.type === PLATFORM_TYPES.GOOD) ? "⭐" : (spec.type === PLATFORM_TYPES.MEH ? "⭐" : "⭐");
+
+  const text = document.createElement("div");
+  text.className = "text";
+  text.textContent = spec.text;
+
+  gate.appendChild(badge);
+  gate.appendChild(text);
+
+  laneEls[lane].appendChild(gate);
+  gate.style.top = "50%";
+  gate.style.transform = "translateY(-50%)";
+
+  // عرض واقعی بعد از اضافه شدن به DOM
+  const gateW = Math.ceil(gate.getBoundingClientRect().width);
+
+  // "دُم" لاین: عقب‌ترین (منفی‌ترین) right بین gate های همان لاین
+  const laneGates = activeGates.filter(g => g.lane === lane);
+  const tailX = laneGates.length ? Math.min(...laneGates.map(g => g.x)) : null;
+
+  // شروع استاندارد بیرون صفحه
+  let startX = -gateW - SAFE_OUTSIDE;
+
+  // اگر در همین لاین gate داریم، این یکی را پشتِ آن بچین (منفی‌تر)
+  if (tailX !== null) {
+    startX = Math.min(startX, tailX - gateW - GAP_PX);
+  }
+
+  gate.style.right = startX + "px";
+
+  return { el: gate, lane, type: spec.type, x: startX, hit:false, w: gateW };
+}
+
+function startSpawning(){
+  clearInterval(spawnInterval);
+  spawnInterval = setInterval(()=>{
+    if (gameEnded) return;
+    const g = makeGate();
+    activeGates.push(g);
+  }, SPAWN_EVERY_MS);
+}
+
+/* =========================
+   حلقه حرکت و برخورد
+========================= */
+function updateGates(){
+  if (gameEnded) return;
+
+  const arenaW = arena.getBoundingClientRect().width;
+
+  for (const g of activeGates){
+    // x یعنی right به px (از منفی به سمت مثبت می‌ره: وارد میشه و می‌ره چپ؟)
+    // چون gate با "right" کنترل می‌شود: هرچه right بزرگ‌تر شود، به سمت چپ می‌آید.
+    g.x += GATE_SPEED;
+    g.el.style.right = g.x + "px";
+    // نقطه برخورد: وقتی تابلو به جلوی کامیون رسید
+    // کامیون حدود 36px از چپ است. برای right-based، جلوی کامیون را به px تقریبی تبدیل می‌کنیم:
+    // xHitFromRight ≈ arenaW - HIT_X
+    const xHitFromRight = arenaW - HIT_X;
+
+    if (!g.hit && g.x >= xHitFromRight) {
+      g.hit = true;
+      evaluateGate(g);
+    }
+  }
+
+  // پاک‌سازی تابلوهای خارج‌شده (وقتی خیلی جلو رفتند)
+  activeGates = activeGates.filter(g=>{
+    const off = g.x > arenaW + 800;
+    if (off) { g.el.remove(); return false; }
+    return true;
+  });
+
+  requestAnimationFrame(updateGates);
+}
+
+function evaluateGate(g){
+  // فقط وقتی لاین‌ها یکی باشد ارزیابی انجام می‌شود.
+  if (g.lane !== currentLane) {
+    // اگر تابلو از لاین دیگر رد شد: هیچ کاری نکن (نه صحیح/غلط)
+    return;
+  }
+
+  // اگر روی همان لاین بود:
+  if (g.type === PLATFORM_TYPES.GOOD) {
+    playCorrect();
+    activateStar();
+    setAria(`<span class="good">آفرین!</span> این یک محلِ <b>تفکیک در مبدأ</b> بود و محل درست را انتخاب کردی.`);
+
+    // فید تابلو
+    g.el.style.transition = "opacity .25s ease, transform .25s ease";
+    g.el.style.opacity = "0";
+    g.el.style.transform = "translateY(-50%) scale(0.98)";
+    setTimeout(()=>{ try{ g.el.remove(); }catch(e){} }, 260);
+
+  } else if (g.type === PLATFORM_TYPES.MEH) {
+    playWrong();
+    setAria(`<span class="bad">نه دقیقاً…</span> این گزینه «مبدأ» نیست. دنبال محل تفکیک <b>قبل از خروج پسماند</b> از محل تولید باش.`);
+
+  } else {
+    playWrong();
+    setAria(`<span class="bad">اشتباه!</span> اینجا محل مناسب تفکیک نیست. به جای «دفع/رهاسازی»، باید <b>تفکیک در مبدأ</b> انجام شود.`);
+  }
+}
+
+/* =========================
+   ذخیره امتیاز + پایان
+========================= */
+function saveFinalScore(){
+  // امتیاز همین مرحله
+  localStorage.setItem("stage3Score", String(score));
+
+  // امتیاز کل (جمع شونده)
+const prevTotal = parseInt(localStorage.getItem("totalScore") || "0", 10);
+localStorage.setItem("totalScore", String(prevTotal + score));
+
+
+  // آزادسازی مرحله بعد (مثل الگوی قبلی)
+  let p = JSON.parse(localStorage.getItem("stage1Progress") || "{}");
+  p.s3 = true;
+  p.s4 = true;
+  localStorage.setItem("stage1Progress", JSON.stringify(p));
+}
+
+function endGame(won){
+  if (gameEnded) return;
+  gameEnded = true;
+
+  clearInterval(timerInterval);
+  clearInterval(spawnInterval);
+
+  saveFinalScore();
+sendScoreToServer(score, "stage1-3");
+  if (won){
+    endTitle.textContent = "آفرین! ⭐";
+    endText.innerHTML = `تو 3 ستاره را کامل کردی.<br>امتیاز این مرحله: <b>${score}</b> از 3<br>امتیاز ذخیره شد ✅`;
+    playSuccess();
+  } else {
+    endTitle.textContent = "زمان تمام شد ⏳";
+    endText.innerHTML = `زمان مرحله به پایان رسید.<br>امتیاز این مرحله: <b>${score}</b> از 3<br>امتیاز ذخیره شد ✅`;
+  }
+
+  endBackdrop.style.display = "flex";
+}
+
+/* =========================
+   کنترل‌ها
+========================= */
+function handleMoveUp(){ if (!gameEnded) setLane(currentLane - 1); }
+function handleMoveDown(){ if (!gameEnded) setLane(currentLane + 1); }
+
+window.addEventListener("keydown",(e)=>{
+  if (["ArrowUp","ArrowDown"].includes(e.key)) e.preventDefault();
+  if (!startOverlay || startOverlay.style.display !== "none") return;
+
+  if (e.key === "ArrowUp") handleMoveUp();
+  if (e.key === "ArrowDown") handleMoveDown();
+},{ passive:false });
+
+btnUp.addEventListener("click", handleMoveUp);
+btnDown.addEventListener("click", handleMoveDown);
+btnUp.addEventListener("touchstart", (e)=>{ e.preventDefault(); handleMoveUp(); }, {passive:false});
+btnDown.addEventListener("touchstart",(e)=>{ e.preventDefault(); handleMoveDown(); }, {passive:false});
+
+/* =========================
+   شروع/ریست
+========================= */
+function resetGame(){
+  // پاک کردن تابلوها
+  activeGates.forEach(g=>{ try{ g.el.remove(); }catch(e){} });
+  activeGates = [];
+
+  // ریست ستاره‌ها
+  score = 0;
+  stars.forEach(s=>s.classList.remove("active"));
+
+  // ریست لاین
+  setLane(0);
+
+  gameEnded = false;
+  timerBox.classList.remove("timer-warning");
+
+  setAria(
+    "کامیون را بین سه لاین جابه‌جا کن. هر تابلو که رسید اگر محلِ " +
+    "<span class='good'>تفکیک در مبدأ</span> بود، روی همان لاین بمان تا ⭐ بگیری."
+  );
+}
+
+function startGame(){
+  // برای فعال شدن صدا در موبایل
+  ensureAudio();
+
+  startOverlay.style.display = "none";
+  resetGame();
+  startTimer();
+  startSpawning();
+  requestAnimationFrame(updateGates);
+}
+
+btnStart.addEventListener("click", startGame);
+
+/* دکمه مرحله بعد */
+btnNext.addEventListener("click", ()=>{
+  // این آدرس را با فایل مرحله بعد خودت جایگزین کن
+  window.location.href = "stage1-4.html";
+});
+
+/* Init اولیه */
+setLane(0);
+</script>
+
+</body>
+</html>
